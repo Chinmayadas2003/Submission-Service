@@ -11,29 +11,45 @@ class SubmissionService {
     }
 
     async addSubmission(submissionPayload) {
+        if (!submissionPayload || typeof submissionPayload !== 'object' ||
+            !['problemId', 'language', 'code'].every(key => typeof submissionPayload[key] === 'string' && submissionPayload[key].trim()) ||
+            typeof (submissionPayload.userId ?? submissionPayload.userID) !== 'string' ||
+            !(submissionPayload.userId ?? submissionPayload.userID).trim()) {
+            const error = new Error('problemId, userId, language and code are required');
+            error.statusCode = 400;
+            throw error;
+        }
         // Hit the problem admin service and fetch the problem details
         const problemId = submissionPayload.problemId;
-        const userId = submissionPayload.userId;
+        const userId = submissionPayload.userId ?? submissionPayload.userID;
 
         const problemAdminApiResponse = await fetchProblemDetails(problemId);
 
         if(!problemAdminApiResponse) {
-            throw new SubmissionCreationError('Failed to create a submission in the repository');
+            const error = new Error('Unable to retrieve problem details');
+            error.statusCode = 502;
+            throw error;
         }
 
-        const languageCodeStub = problemAdminApiResponse.data.codeStubs.find(codeStub => codeStub.language.toLowerCase() === submissionPayload.language.toLowerCase());
+        const problem = problemAdminApiResponse.data;
+        if (!problem || !Array.isArray(problem.codeStubs) || !Array.isArray(problem.testCases) || !problem.testCases[0]) {
+            const error = new Error('Problem details are incomplete');
+            error.statusCode = 502;
+            throw error;
+        }
+        const languageCodeStub = problem.codeStubs.find(codeStub => typeof codeStub.language === 'string' && codeStub.language.toLowerCase() === submissionPayload.language.toLowerCase());
+        if (!languageCodeStub || typeof languageCodeStub.startSnippet !== 'string' || typeof languageCodeStub.endSnippet !== 'string') {
+            const error = new Error('Unsupported language');
+            error.statusCode = 400;
+            throw error;
+        }
 
-        console.log(languageCodeStub) 
-
-        submissionPayload.code = languageCodeStub.startSnippet + "\n\n" + submissionPayload.code + "\n\n" + languageCodeStub.endSnippet;
-
-
-        const submission = await this.submissionRepository.createSubmission(submissionPayload);
+        const payload = { ...submissionPayload, userID: userId, code: languageCodeStub.startSnippet + "\n\n" + submissionPayload.code + "\n\n" + languageCodeStub.endSnippet };
+        const submission = await this.submissionRepository.createSubmission(payload);
         if(!submission) {
             // TODO: Add error handling here
-            throw new SubmissionCreationError('Failed to create a submission in the repository');
+            throw new Error('Failed to create a submission');
         }
-        console.log(submission);
         const response = await SubmissionProducer({
             [submission._id]: {
                 code: submission.code,
@@ -45,7 +61,6 @@ class SubmissionService {
 
             }
         });
-        console.log("lang",languageCodeStub.language);
         // TODO: Add handling of all testcases here .
         return {queueResponse: response, submission};
     }
