@@ -9,12 +9,10 @@ async function fetchProblemDetails(problemId){
     try {
         const url=PROBLEM_ADMIN_API_URL+`/problems/${problemId}`;
         const response=await axiosInstance.get(url);
-        console.log("Api response is",response);
         //console.log(response.data);
         return response.data;
     } catch (error) {
         console.log("Something went wrong while fetching the problem");
-        console.log(error);
     }
 }
 

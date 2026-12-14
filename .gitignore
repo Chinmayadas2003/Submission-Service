@@ -1,1 +1,7 @@
-node_modules
+# Dependencies
+node_modules/
+
+# Environment configuration (keep the example template)
+.env
+.env.*
+!.env.example

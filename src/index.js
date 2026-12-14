@@ -16,12 +16,12 @@ fastify.get('/', function handler (request, reply) {
 })
 
 // Run the server!
-fastify.listen({ port: serverConfig.PORT }, async (err) => {
-  if (err) {
-    fastify.log.error(err);
-    process.exit(1)
-  }
+async function start() {
   await connectToDB();
-  console.log(`Server up at port ${serverConfig.PORT}`);
+  await fastify.listen({ port: Number(serverConfig.PORT), host: '0.0.0.0' });
+}
+
+start().catch((err) => {
+  fastify.log.error(err);
+  process.exit(1);
 });
-//fastify is building its own ecosystem.
