@@ -1,17 +1,9 @@
 const mongoose = require('mongoose');
-const { ATLAS_DB_URL, NODE_ENV } = require('./serverConfig');
+const { ATLAS_DB_URL } = require('./serverConfig');
 
-async function connectToDB(){
-    try {
-        //console.log(ATLAS_DB_URL);
-        if(NODE_ENV=="development"){
-            await mongoose.connect(ATLAS_DB_URL);
-            console.log("MONGO DB connected");
-        }
-    } catch (error) {
-        console.log('Unable to connnect to the DB server');
-        console.log(error);
-    }
+async function connectToDB() {
+  if (!ATLAS_DB_URL) throw new Error('ATLAS_DB_URL is required');
+  await mongoose.connect(ATLAS_DB_URL);
 }
 
-module.exports=connectToDB;
+module.exports = connectToDB;
